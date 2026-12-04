@@ -1,0 +1,45 @@
+{
+  "name": "kaamconnection",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build:api && npm run build:web",
+    "dev:web": "npm --prefix apps/web run dev",
+    "build:web": "npm --prefix apps/web run build",
+    "start:web": "npm --prefix apps/web run start",
+    "lint:web": "npm --prefix apps/web run lint",
+    "typecheck:web": "npm --prefix apps/web run typecheck",
+    "dev:api": "npm --prefix apps/api run dev",
+    "build:api": "npm --prefix apps/api run build",
+    "start:api": "npm --prefix apps/api run start",
+    "test:api": "npm --prefix apps/api run test",
+    "typecheck:api": "npm --prefix apps/api run typecheck",
+    "lint:api": "npm --prefix apps/api run lint",
+    "dev:mobile": "npm --prefix apps/mobile run start",
+    "test:mobile": "npm --prefix apps/mobile run test",
+    "typecheck:mobile": "npm --prefix apps/mobile run typecheck",
+    "lint:mobile": "npm --prefix apps/mobile run lint",
+    "db:validate": "npm --prefix apps/api run db:validate",
+    "db:generate": "npm --prefix apps/api run db:generate",
+    "db:migrate": "npm --prefix apps/api run db:migrate",
+    "db:deploy": "npm --prefix apps/api run db:deploy",
+    "db:seed": "npm --prefix apps/api run db:seed",
+    "db:start": "npm --prefix apps/api run db:start"
+  },
+  "keywords": [
+    "hyperlocal",
+    "marketplace",
+    "home-services",
+    "india",
+    "nextjs",
+    "express"
+  ],
+  "author": "KaamConnect Team",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "next": "^14.2.35"
+  }
+}

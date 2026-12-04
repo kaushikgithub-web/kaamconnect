@@ -1,0 +1,2471 @@
+// KaamConnect — Database Schema Specification
+// Phase 3, Batch 1B Baseline
+// Database: PostgreSQL 15+
+// ORM: Prisma
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ==========================================
+// 1. GLOBAL ENUMERATIONS
+// ==========================================
+
+enum UserRole {
+  CUSTOMER
+  PROVIDER
+  ADMIN
+  OPERATOR
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+  KYC_REVIEWER
+  OPERATIONS_ADMIN
+  SUPPORT_ADMIN
+  FINANCE_ADMIN
+}
+
+enum KycActionType {
+  QUEUE_ASSIGNED
+  DOCUMENT_VIEWED
+  PII_UNMASKED
+  ENDORSED_STEP1
+  ENDORSEMENT_REVOKED
+  APPROVED_STEP2
+  REJECTED_STEP2
+  APPROVED_STANDARD
+  REJECTED
+  ACTION_REQUIRED
+  LEGAL_HOLD_APPLIED
+  LEGAL_HOLD_REMOVED
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  DELIVERED
+  FAILED
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+}
+
+enum OtpPurpose {
+  CUSTOMER_REGISTRATION
+  CUSTOMER_LOGIN
+  CUSTOMER_PASSWORD_RESET
+  PROVIDER_REGISTRATION
+  PROVIDER_LOGIN
+  PROVIDER_PASSWORD_RESET
+}
+
+enum VerificationStatus {
+  PENDING
+  UNDER_REVIEW
+  VERIFIED
+  REJECTED
+}
+
+enum OnboardingStep {
+  PERSONAL_DETAILS
+  SKILLS_AND_RATES
+  SERVICE_AREAS
+  DOCUMENT_KYC
+  COMPLETED
+}
+
+enum ProviderAvailability {
+  ONLINE
+  BUSY
+  OFFLINE
+}
+
+enum DocumentType {
+  AADHAAR_CARD
+  AADHAAR_CARD_FRONT
+  AADHAAR_CARD_BACK
+  PAN_CARD
+  DRIVING_LICENSE
+  VOTER_ID
+  PASSPORT
+  PROFILE_SELFIE
+  TRADE_CERTIFICATE
+  POLICE_VERIFICATION
+}
+
+enum DocumentIngestionStatus {
+  UPLOAD_PENDING
+  QUARANTINED
+  SCANNING
+  CLEAN
+  REJECTED
+  EXPIRED
+}
+
+enum AddressLabel {
+  HOME
+  WORK
+  OTHER
+}
+
+enum PricingType {
+  FIXED
+  QUOTE
+  DAILY_WAGE
+}
+
+enum BookingStatus {
+  REQUESTED
+  UNDER_REVIEW
+  PROVIDER_ASSIGNMENT_PENDING
+  PROVIDER_ASSIGNED
+  PROVIDER_ACCEPTED
+  PROVIDER_REJECTED
+  QUOTATION_PENDING
+  QUOTATION_SUBMITTED
+  QUOTATION_APPROVED
+  ON_THE_WAY
+  WORK_STARTED
+  COMPLETION_REQUESTED
+  WORK_COMPLETED
+  CUSTOMER_CONFIRMED
+  PAYMENT_PENDING
+  PAID
+  SETTLEMENT_PENDING
+  SETTLED
+  CANCELLED
+  DISPUTED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  CREATED
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  PAID
+  FAILED
+  CANCELLED
+  PARTIALLY_REFUNDED
+  REFUNDED
+  CASH_ON_DELIVERY
+}
+
+enum AssignmentStatus {
+  UNASSIGNED
+  BROADCASTING
+  ASSIGNED
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  CANCELLED
+}
+
+enum CompletionRequestStatus {
+  PENDING_CUSTOMER_CONFIRMATION
+  CONFIRMED
+  CANCELLED
+}
+
+enum QuotationStatus {
+  PENDING_APPROVAL
+  CLARIFICATION_REQUESTED
+  APPROVED
+  REJECTED
+  EXPIRED
+  SUPERSEDED
+}
+
+enum PricingModel {
+  FIXED_PRICE
+  INSPECTION_QUOTE
+}
+
+enum QuotationScope {
+  PRIMARY
+  ADDITIONAL_WORK
+}
+
+enum QuotationItemType {
+  LABOUR
+  MATERIAL
+  TRANSPORT
+  EQUIPMENT
+  DISCOUNT
+  TAX
+  OTHER
+}
+
+enum QuotationDecisionType {
+  APPROVED
+  ACCEPTED
+  REJECTED
+  CLARIFICATION_REQUESTED
+  EXPIRED
+  SUPERSEDED
+}
+
+enum CancellationReasonCode {
+  PROVIDER_ASKED_DIRECT_PAYMENT
+  PROVIDER_ASKED_TO_CANCEL_PLATFORM_BOOKING
+  PROVIDER_CHANGED_PRICE_AFTER_ARRIVAL
+  PROVIDER_REQUESTED_OFF_PLATFORM_EXTRA_PAYMENT
+  PROVIDER_UNAVAILABLE
+  PROVIDER_NO_SHOW
+  CUSTOMER_REJECTED_QUOTE
+  CUSTOMER_NO_LONGER_NEEDS_SERVICE
+  OTHER
+}
+
+enum IntegrityReporterRole {
+  CUSTOMER
+  PROVIDER
+  ADMIN
+}
+
+enum IntegrityReportCategory {
+  DIRECT_PAYMENT_SOLICITATION
+  OFF_PLATFORM_BOOKING_SOLICITATION
+  FORCED_PLATFORM_CANCELLATION
+  UNAPPROVED_PRICE_CHANGE
+  UNAPPROVED_EXTRA_CHARGE
+  SUSPECTED_OFF_PLATFORM_COMPLETION
+  FALSE_CANCELLATION
+  OTHER
+}
+
+enum IntegrityReportStatus {
+  SUBMITTED
+  LINKED_TO_CASE
+  UNDER_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+enum IntegrityCaseStatus {
+  OPEN
+  UNDER_REVIEW
+  AWAITING_PROVIDER_RESPONSE
+  INVESTIGATING
+  DECIDED
+  CLOSED
+}
+
+enum IntegrityDecisionOutcome {
+  NO_VIOLATION
+  WARNING
+  TRAINING_REQUIRED
+  TEMPORARY_DISPATCH_RESTRICTION
+  SUSPENSION_RECOMMENDATION
+  CUSTOMER_MISUSE_NOTED
+}
+
+enum IntegrityAppealStatus {
+  NONE
+  SUBMITTED
+  UNDER_REVIEW
+  UPHELD
+  REJECTED
+}
+
+enum IntegritySignalSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum CommissionStatus {
+  CALCULATED
+  PENDING
+  ELIGIBLE_FOR_SETTLEMENT
+  SETTLED
+  CANCELLED
+  REFUNDED
+}
+
+enum SettlementStatus {
+  UNSETTLED
+  READY_FOR_SETTLEMENT
+  REQUESTED
+  APPROVED
+  REJECTED
+  CANCELLED
+  PROCESSING
+  SETTLED
+  FAILED
+  ON_HOLD
+}
+
+enum PaymentMethod {
+  UPI
+  CARD
+  NET_BANKING
+  WALLET
+  CASH_ON_DELIVERY
+}
+
+enum CardNetwork {
+  VISA
+  MASTERCARD
+  RUPAY
+  OTHER
+}
+
+enum RefundStatus {
+  NOT_APPLICABLE
+  REQUESTED
+  PENDING
+  APPROVED
+  REJECTED
+  PROCESSING
+  PROCESSED
+  FAILED
+  CANCELLED
+}
+
+enum LedgerAccountType {
+  GATEWAY_CLEARING
+  PLATFORM_COMMISSION
+  PLATFORM_FEE
+  TAX_PAYABLE
+  PROVIDER_PENDING
+  PROVIDER_PAYABLE
+  PROVIDER_DISPUTE_HOLD
+  SETTLEMENT_CLEARING
+  SETTLEMENT_PAYOUT
+  FINANCIAL_ADJUSTMENT
+}
+
+enum LedgerEntryDirection {
+  DEBIT
+  CREDIT
+}
+
+enum LedgerEventType {
+  PAYMENT_CAPTURE
+  PROVIDER_ASSIGNED_ESCROW
+  EARNINGS_ELIGIBLE
+  DISPUTE_HOLD_PLACED
+  DISPUTE_HOLD_RELEASED
+  REFUND_REVERSAL
+  SETTLEMENT_RESERVED
+  SETTLEMENT_PAID
+  SETTLEMENT_RELEASED
+  FINANCIAL_ADJUSTMENT
+}
+
+enum WebhookProcessingStatus {
+  RECEIVED
+  PROCESSED
+  IGNORED_OUT_OF_ORDER
+  DUPLICATE
+  FAILED
+}
+
+enum RefundType {
+  CANCELLATION
+  COMPLAINT
+  FULL
+  PARTIAL
+  ADMIN_GOODWILL
+}
+
+enum FinancialAdjustmentDirection {
+  CREDIT_PROVIDER
+  DEBIT_PROVIDER
+  CREDIT_PLATFORM
+  DEBIT_PLATFORM
+}
+
+enum CancellationActor {
+  CUSTOMER
+  PROVIDER
+  ADMIN
+  SYSTEM
+}
+
+enum PhotoStage {
+  BEFORE_SERVICE
+  IN_PROGRESS
+  AFTER_SERVICE
+  DEFECT_REPORT
+}
+
+enum ComplaintCategory {
+  PROVIDER_NOT_ARRIVED
+  WORK_QUALITY
+  PRICING_DISPUTE
+  BEHAVIOUR
+  BOOKING_ISSUE
+  DAMAGE_OR_LOSS
+  OTHER
+}
+
+enum ComplaintSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ComplaintStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  AWAITING_PROVIDER_RESPONSE
+  AWAITING_CUSTOMER_INFORMATION
+  INVESTIGATING
+  RESOLUTION_PROPOSED
+  REOPEN_WORK_REQUESTED
+  RESOLVED
+  REJECTED
+  CLOSED
+}
+
+enum ComplaintVisibility {
+  PUBLIC_CASE
+  CUSTOMER_ONLY
+  PROVIDER_ONLY
+  ADMIN_ONLY
+}
+
+enum ComplaintResolutionType {
+  EXPLANATION_PROVIDED
+  PROVIDER_EXPLANATION_ACCEPTED
+  ADDITIONAL_WORK_REQUESTED
+  ADDITIONAL_INSPECTION_REQUIRED
+  COMPLAINT_REJECTED
+  RESOLVED_AFTER_RESPONSE
+  CLOSED_AFTER_INVESTIGATION
+}
+
+enum NotificationChannel {
+  IN_APP
+  SMS
+  WHATSAPP
+  PUSH
+  EMAIL
+}
+
+enum NotificationCategory {
+  BOOKING
+  QUOTATION
+  PAYMENT
+  REFUND
+  COMPLAINT
+  INTEGRITY
+  KYC
+  SETTLEMENT
+  OPERATIONS
+  SECURITY
+  SYSTEM
+}
+
+enum NotificationPriority {
+  LOW
+  NORMAL
+  HIGH
+  CRITICAL
+}
+
+enum NotificationAudienceRole {
+  CUSTOMER
+  PROVIDER
+  ADMIN
+}
+
+enum NotificationDeliveryStatus {
+  PENDING
+  PROCESSING
+  RETRY_SCHEDULED
+  DELIVERED
+  FAILED
+  DEAD_LETTERED
+}
+
+enum NotificationAttemptOutcome {
+  DELIVERED
+  RETRY_SCHEDULED
+  FAILED
+  DEAD_LETTERED
+  STALE_LEASE_IGNORED
+  DELIVERY_UNCERTAIN
+}
+
+enum DevicePlatform {
+  ANDROID
+  IOS
+  WEB
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FLAT_AMOUNT
+}
+
+enum Currency {
+  INR
+}
+
+// ==========================================
+// 2. IDENTITY & USER PROFILES DOMAIN
+// ==========================================
+
+model User {
+  id              String      @id @default(uuid(7)) @db.Uuid
+  phone           String?     @unique @db.VarChar(15)
+  email           String?     @unique @db.VarChar(255)
+  passwordHash    String?     @db.VarChar(255)
+  role            UserRole    @default(CUSTOMER)
+  isPhoneVerified Boolean     @default(false)
+  isEmailVerified Boolean     @default(false)
+  status          UserStatus  @default(ACTIVE)
+
+  // Security & Lockout Tracking (Batch 2B)
+  failedLoginAttempts Int       @default(0)
+  lockoutUntil        DateTime? @db.Timestamptz(6)
+  lastLoginAt         DateTime? @db.Timestamptz(6)
+  lastLoginIp         String?   @db.VarChar(50)
+  tokenVersion        Int       @default(1)
+
+  createdAt       DateTime    @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime    @updatedAt @db.Timestamptz(6)
+  deletedAt       DateTime?   @db.Timestamptz(6)
+
+  // Relations
+  customerProfile      CustomerProfile?
+  providerProfile      ProviderProfile?
+  adminProfile         AdminProfile?
+  refreshTokens        RefreshToken[]
+  otpChallenges        OtpChallenge[]
+  addresses            Address[]
+  savedPaymentMethods  SavedPaymentMethod[]
+  bookings             Booking[]              @relation("CustomerBookings")
+  uploadedPhotos       BookingPhoto[]         @relation("UserUploadedPhotos")
+  statusHistoryActions BookingStatusHistory[] @relation("ActorStatusHistory")
+  cancellations        BookingCancellation[]  @relation("UserCancellations")
+  confirmedCompletions BookingCompletionRequest[] @relation("CustomerConfirmedCompletions")
+  completionChallenges BookingCompletionChallenge[] @relation("CustomerCompletionChallenges")
+  payments             Payment[]              @relation("CustomerPayments")
+  requestedRefunds     Refund[]               @relation("RefundRequestedBy")
+  approvedRefunds      Refund[]               @relation("RefundApprovedBy")
+  rejectedRefunds      Refund[]               @relation("RefundRejectedBy")
+  executedRefunds      Refund[]               @relation("RefundExecutedBy")
+  requestedSettlements Settlement[]           @relation("SettlementRequestedBy")
+  approvedSettlements  Settlement[]           @relation("SettlementApprovedBy")
+  rejectedSettlements  Settlement[]           @relation("SettlementRejectedBy")
+  processedSettlements Settlement[]           @relation("SettlementProcessedBy")
+  createdAdjustments   FinancialAdjustment[]  @relation("FinancialAdjustmentCreator")
+  postedLedgerEntries  FinancialLedgerEntry[] @relation("LedgerPostedBy")
+  reviews              Review[]               @relation("CustomerReviews")
+  complaints           Complaint[]            @relation("CustomerComplaints")
+  assignedComplaints   Complaint[]            @relation("AdminAssignedComplaints")
+  complaintActivities  ComplaintActivity[]    @relation("ComplaintActivityActor")
+  complaintEvidence    ComplaintEvidence[]    @relation("ComplaintEvidenceUploader")
+  complaintResolutions ComplaintResolution[]  @relation("ComplaintResolutionAdmin")
+  notifications        Notification[]         @relation("UserNotifications")
+  notificationPreferences NotificationPreference[]
+  notificationDevices     NotificationDevice[]
+  notificationDeliveries  NotificationDelivery[] @relation("UserNotificationDeliveries")
+  adminActivityLogs    AdminActivityLog[]     @relation("AdminUserLogs")
+  createdQuotations    Quotation[]            @relation("QuotationCreator")
+  decidedQuotations    Quotation[]            @relation("QuotationDecider")
+  quotationDecisions   QuotationDecision[]    @relation("QuotationDecisionActor")
+  integrityReports     IntegrityReport[]      @relation("IntegrityReportCreator")
+  integrityCustomerReports IntegrityReport[]  @relation("IntegrityReportCustomer")
+  integrityReportEvidence  IntegrityReportEvidence[] @relation("IntegrityReportEvidenceUploader")
+  assignedIntegrityCases   IntegrityCase[]    @relation("AdminAssignedIntegrityCases")
+  decidedIntegrityCases    IntegrityCase[]    @relation("AdminDecidedIntegrityCases")
+  appealDecidedIntegrityCases IntegrityCase[] @relation("AdminAppealDecidedIntegrityCases")
+  closedIntegrityCases     IntegrityCase[]    @relation("AdminClosedIntegrityCases")
+  integrityCaseActivities  IntegrityCaseActivity[] @relation("IntegrityCaseActivityActor")
+  publishedConductPolicies ConductPolicyVersion[] @relation("ConductPolicyPublisher")
+  conductAcknowledgements  ProviderConductAcknowledgement[] @relation("UserConductAcknowledgements")
+
+  @@index([role, status])
+  @@index([deletedAt])
+  @@map("users")
+}
+
+model CustomerProfile {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  userId            String   @unique @db.Uuid
+  fullName          String   @db.VarChar(120)
+  preferredLanguage String   @default("hi") @db.VarChar(5)
+  avatarUrl         String?  @db.VarChar(500)
+  createdAt         DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("customer_profiles")
+}
+
+model ProviderProfile {
+  id                 String               @id @default(uuid(7)) @db.Uuid
+  userId             String               @unique @db.Uuid
+  fullName           String               @db.VarChar(120)
+  fatherName         String?              @db.VarChar(120)
+  gender             String?              @db.VarChar(20)
+  emergencyPhone     String?              @db.VarChar(15)
+  onboardingStep     OnboardingStep       @default(PERSONAL_DETAILS)
+  onboardingCompletedAt DateTime?         @db.Timestamptz(6)
+  deactivatedAt      DateTime?            @db.Timestamptz(6)
+  tradeCategory      String               @db.VarChar(80)
+  tradeCategoryHi    String               @db.VarChar(120)
+  avatarUrl          String?              @db.VarChar(500)
+  rating             Decimal              @default(5.00) @db.Decimal(3, 2)
+  reviewsCount       Int                  @default(0)
+  experienceYears    Int                  @default(1)
+  completedJobs      Int                  @default(0)
+  verificationStatus VerificationStatus   @default(PENDING)
+  availability       ProviderAvailability @default(OFFLINE)
+  dailyRate          Decimal?             @db.Decimal(10, 2)
+  hourlyRate         Decimal?             @db.Decimal(10, 2)
+  workRadiusKm       Int                  @default(10)
+  maskedAadhaar      String?              @db.VarChar(20)
+  upiId              String?              @db.VarChar(100)
+  bankAccountNumber  String?              @db.VarChar(50)
+  bankIfscCode       String?              @db.VarChar(15)
+  isSuspended        Boolean              @default(false)
+  isLegalHold        Boolean              @default(false)
+  integrityRestrictedUntil DateTime?      @db.Timestamptz(6)
+  integrityRestrictionReason String?      @db.VarChar(500)
+  createdAt          DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime             @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  user                User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documents           ProviderDocument[]
+  serviceAreas        ProviderServiceArea[]
+  services            ProviderService[]
+  bookings            Booking[]             @relation("ProviderBookings")
+  assignments         ProviderAssignment[]
+  completionRequests  BookingCompletionRequest[] @relation("ProviderCompletionRequests")
+  inspectedQuotations Quotation[]           @relation("InspectorQuotations")
+  commissions         Commission[]
+  settlements         Settlement[]
+  ledgerEntries       FinancialLedgerEntry[]
+  financialAdjustments FinancialAdjustment[]
+  reviews             Review[]              @relation("ProviderReviews")
+  kycReviewActions    KycReviewAction[]
+  complaints          Complaint[]           @relation("ProviderComplaints")
+  integrityReports    IntegrityReport[]     @relation("ProviderIntegrityReports")
+  integrityCases      IntegrityCase[]       @relation("ProviderIntegrityCases")
+  integrityEvents     MarketplaceIntegrityEvent[] @relation("ProviderIntegrityEvents")
+  conductAcknowledgements ProviderConductAcknowledgement[] @relation("ProviderConductAcknowledgements")
+
+  @@index([availability, isSuspended])
+  @@index([isLegalHold])
+  @@index([verificationStatus])
+  @@index([onboardingStep])
+  @@index([tradeCategory, rating])
+  @@map("provider_profiles")
+}
+
+model ProviderDocument {
+  id                   String                  @id @default(uuid(7)) @db.Uuid
+  providerId           String                  @db.Uuid
+  documentType         DocumentType
+  documentNumberMasked String?                 @db.VarChar(50)
+  fileUrl              String                  @db.VarChar(500)
+  storageKey           String?                 @db.VarChar(255)
+  fileSizeBytes        Int?
+  mimeType             String?                 @db.VarChar(50)
+  checksumSha256       String?                 @db.VarChar(64)
+  ingestionStatus      DocumentIngestionStatus @default(UPLOAD_PENDING)
+  scanResult           String?                 @db.VarChar(100)
+  scannedAt            DateTime?               @db.Timestamptz(6)
+  verificationStatus   VerificationStatus      @default(PENDING)
+  rejectionReason      String?                 @db.VarChar(255)
+  verifiedAt           DateTime?               @db.Timestamptz(6)
+  deletedAt            DateTime?               @db.Timestamptz(6)
+  isLegalHold          Boolean                 @default(false)
+  createdAt            DateTime                @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime                @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  provider         ProviderProfile   @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  kycReviewActions KycReviewAction[]
+
+  @@index([providerId, documentType])
+  @@index([providerId, ingestionStatus])
+  @@index([providerId, deletedAt])
+  @@index([deletedAt])
+  @@index([isLegalHold])
+  @@map("provider_documents")
+}
+
+model Address {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  userId         String       @db.Uuid
+  serviceAreaId  String?      @db.Uuid
+  label          AddressLabel @default(HOME)
+  recipientName  String       @db.VarChar(120)
+  recipientPhone String       @db.VarChar(15)
+  houseNo        String       @db.VarChar(100)
+  street         String       @db.VarChar(200)
+  area           String       @db.VarChar(100)
+  landmark       String?      @db.VarChar(150)
+  city           String       @default("Lucknow") @db.VarChar(80)
+  state          String       @default("Uttar Pradesh") @db.VarChar(80)
+  pincode        String       @db.VarChar(6)
+  latitude       Decimal?     @db.Decimal(9, 6)
+  longitude      Decimal?     @db.Decimal(9, 6)
+  isDefault      Boolean      @default(false)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  serviceArea ServiceArea? @relation(fields: [serviceAreaId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isDefault])
+  @@index([pincode])
+  @@map("addresses")
+}
+
+model SavedPaymentMethod {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  customerId     String        @db.Uuid
+  methodType     PaymentMethod
+  cardNetwork    CardNetwork?
+  cardholderName String?       @db.VarChar(120)
+  maskedNumber   String?       @db.VarChar(10)
+  expiryMonth    String?       @db.VarChar(2)
+  expiryYear     String?       @db.VarChar(4)
+  upiVpaMasked   String?       @db.VarChar(100)
+  gatewayToken   String        @db.VarChar(255)
+  isDefault      Boolean       @default(false)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  customer User @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, isDefault])
+  @@map("saved_payment_methods")
+}
+
+model RefreshToken {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  userId           String    @db.Uuid
+  tokenHash        String    @unique @db.VarChar(64)
+  familyId         String    @db.Uuid
+  parentTokenId    String?   @db.Uuid
+  isRevoked        Boolean   @default(false)
+  revokedAt        DateTime? @db.Timestamptz(6)
+  revocationReason String?   @db.VarChar(100)
+  reusedAt         DateTime? @db.Timestamptz(6)
+  activePersona    String?   @db.VarChar(20)
+  deviceInfo       String?   @db.VarChar(255)
+  ipAddress        String?   @db.VarChar(50)
+  expiresAt        DateTime  @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRevoked])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model OtpChallenge {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  userId      String?    @db.Uuid
+  phone       String     @db.VarChar(15)
+  purpose     OtpPurpose
+  otpHash     String     @db.VarChar(255)
+  expiresAt   DateTime   @db.Timestamptz(6)
+  verifiedAt  DateTime?  @db.Timestamptz(6)
+  attempts    Int        @default(0)
+  maxAttempts Int        @default(5)
+  resendCount Int        @default(0)
+  maxResends  Int        @default(3)
+  lastSentAt  DateTime   @default(now()) @db.Timestamptz(6)
+  isVerified  Boolean    @default(false)
+  ipAddress   String?    @db.VarChar(50)
+  createdAt   DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime   @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([phone, purpose, isVerified])
+  @@index([expiresAt])
+  @@map("otp_challenges")
+}
+
+// ==========================================
+// 3. GEOGRAPHY & SERVICE CATALOGUE DOMAIN
+// ==========================================
+
+model CityHub {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  slug      String   @unique @db.VarChar(50)
+  nameEn    String   @db.VarChar(80)
+  nameHi    String   @db.VarChar(100)
+  state     String   @default("Uttar Pradesh") @db.VarChar(80)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  serviceAreas ServiceArea[]
+  bookings     Booking[]
+
+  @@map("city_hubs")
+}
+
+model ServiceArea {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  cityHubId       String   @db.Uuid
+  localityNameEn  String   @db.VarChar(100)
+  localityNameHi  String   @db.VarChar(150)
+  pincode         String   @db.VarChar(6)
+  centerLatitude  Decimal? @db.Decimal(9, 6)
+  centerLongitude Decimal? @db.Decimal(9, 6)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  cityHub              CityHub               @relation(fields: [cityHubId], references: [id], onDelete: Restrict)
+  addresses            Address[]
+  providerServiceAreas ProviderServiceArea[]
+  bookings             Booking[]
+
+  @@index([cityHubId, pincode])
+  @@map("service_areas")
+}
+
+model ProviderServiceArea {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  providerId    String   @db.Uuid
+  serviceAreaId String   @db.Uuid
+  isPrimary     Boolean  @default(false)
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  provider    ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  serviceArea ServiceArea     @relation(fields: [serviceAreaId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, serviceAreaId])
+  @@index([serviceAreaId, providerId])
+  @@map("provider_service_areas")
+}
+
+model ServiceCategory {
+  id                    String      @id @default(uuid(7)) @db.Uuid
+  slug                  String      @unique @db.VarChar(60)
+  nameEn                String      @db.VarChar(100)
+  nameHi                String      @db.VarChar(150)
+  iconName              String      @db.VarChar(50)
+  descriptionEn         String      @db.Text
+  descriptionHi         String      @db.Text
+  startingPrice         Decimal     @default(199.00) @db.Decimal(10, 2)
+  pricingType           PricingType @default(FIXED)
+  unit                  String      @default("inspection / fix") @db.VarChar(50)
+  imageUrl              String      @db.VarChar(500)
+  isPopular             Boolean     @default(false)
+  activeCount           Int         @default(0)
+  commissionRatePercent Decimal     @default(10.00) @db.Decimal(5, 2)
+  platformFee           Decimal?    @db.Decimal(10, 2)
+  isActive              Boolean     @default(true)
+  createdAt             DateTime    @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime    @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  services Service[]
+
+  @@index([isActive, isPopular])
+  @@map("service_categories")
+}
+
+model Service {
+  id                          String      @id @default(uuid(7)) @db.Uuid
+  categoryId                  String      @db.Uuid
+  slug                        String      @unique @db.VarChar(100)
+  nameEn                      String      @db.VarChar(150)
+  nameHi                      String      @db.VarChar(200)
+  descriptionEn               String      @db.Text
+  descriptionHi               String?     @db.Text
+  price                       Decimal     @db.Decimal(10, 2)
+  pricingType                 PricingType @default(FIXED)
+  unit                        String      @default("per job") @db.VarChar(50)
+  estimatedDuration           String      @default("45 mins") @db.VarChar(50)
+  isPopular                   Boolean     @default(false)
+  inspectionPrice             Decimal?    @db.Decimal(10, 2)
+  includedItems               Json        @default("[]")
+  excludedItems               Json?       @default("[]")
+  additionalChargesInfoEn     String?     @db.Text
+  additionalChargesInfoHi     String?     @db.Text
+  customCommissionRatePercent Decimal?    @db.Decimal(5, 2)
+  version                     Int         @default(1)
+  inspectionFeeRefundable     Boolean     @default(true)
+  inspectionFeePolicy         String?     @db.VarChar(500)
+  taxRateBps                  Int         @default(0)
+  isActive                    Boolean     @default(true)
+  createdAt                   DateTime    @default(now()) @db.Timestamptz(6)
+  updatedAt                   DateTime    @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  category         ServiceCategory   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  providerServices ProviderService[]
+  bookings         Booking[]
+  pricingSnapshots BookingPricingSnapshot[]
+  reviews          Review[]
+  kycReviewActions KycReviewAction[]
+
+  @@index([categoryId, isActive])
+  @@index([pricingType])
+  @@map("services")
+}
+
+model ProviderService {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  providerId       String   @db.Uuid
+  serviceId        String   @db.Uuid
+  isCustomRate     Boolean  @default(false)
+  customDailyRate  Decimal? @db.Decimal(10, 2)
+  customHourlyRate Decimal? @db.Decimal(10, 2)
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  service  Service         @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@unique([providerId, serviceId])
+  @@index([serviceId, isActive])
+  @@map("provider_services")
+}
+
+// ==========================================
+// 4. BOOKINGS & FULFILLMENT DOMAIN
+// ==========================================
+
+model Booking {
+  id                    String           @id @default(uuid(7)) @db.Uuid
+  bookingReference      String           @unique @db.VarChar(30)
+  customerId            String           @db.Uuid
+  serviceId             String           @db.Uuid
+  providerId            String?          @db.Uuid
+  cityHubId             String           @db.Uuid
+  serviceAreaId         String?          @db.Uuid
+  couponId              String?          @db.Uuid
+  status                BookingStatus    @default(REQUESTED)
+  paymentStatus         PaymentStatus    @default(PENDING)
+  assignmentStatus      AssignmentStatus @default(UNASSIGNED)
+  quotationStatus       QuotationStatus  @default(PENDING_APPROVAL)
+  settlementStatus      SettlementStatus @default(UNSETTLED)
+
+  // Pricing & Catalogue Snapshots
+  serviceNameSnapshotEn String           @db.VarChar(150)
+  serviceNameSnapshotHi String?          @db.VarChar(200)
+  pricingTypeSnapshot   PricingType
+  pricingModelSnapshot  PricingModel?
+  unitSnapshot          String           @db.VarChar(50)
+
+  // Execution & Inspection Metadata (Batch 2D-I)
+  arrivalRecordedAt     DateTime?        @db.Timestamptz(6)
+  inspectionRecordedAt  DateTime?        @db.Timestamptz(6)
+  inspectionNotes       String?          @db.Text
+
+  // Scheduling
+  scheduledDate         DateTime         @db.Date
+  scheduledTimeSlot     String           @db.VarChar(50)
+
+  // Doorstep Address Snapshots
+  addressHouseNo        String           @db.VarChar(100)
+  addressStreet         String           @db.VarChar(200)
+  addressArea           String           @db.VarChar(100)
+  addressLandmark       String?          @db.VarChar(150)
+  addressCity           String           @default("Lucknow") @db.VarChar(80)
+  addressState          String           @default("Uttar Pradesh") @db.VarChar(80)
+  addressPincode        String           @db.VarChar(6)
+  addressLatitude       Decimal?         @db.Decimal(9, 6)
+  addressLongitude      Decimal?         @db.Decimal(9, 6)
+
+  // Financial Figures
+  currency                  Currency         @default(INR)
+  baseAmount                Decimal          @db.Decimal(10, 2)
+  materialCharges           Decimal          @default(0.00) @db.Decimal(10, 2)
+  platformFee               Decimal          @default(0.00) @db.Decimal(10, 2)
+  discountAmount            Decimal          @default(0.00) @db.Decimal(10, 2)
+  taxAmount                 Decimal          @default(0.00) @db.Decimal(10, 2)
+  totalAmount               Decimal          @db.Decimal(10, 2)
+  totalAmountPaise          Int?
+  commissionRateBpsSnapshot Int?
+
+  // Scope & Handshake Security
+  customerNotes         String?          @db.Text
+  customerPhone         String           @db.VarChar(15)
+  alternatePhone        String?          @db.VarChar(15)
+  startOtpHash          String           @db.VarChar(255)
+  endOtpHash            String           @db.VarChar(255)
+  startOtpExpiresAt     DateTime?        @db.Timestamptz(6)
+  endOtpExpiresAt       DateTime?        @db.Timestamptz(6)
+  startOtpAttempts      Int              @default(0)
+  endOtpAttempts        Int              @default(0)
+  maxOtpAttempts        Int              @default(5)
+  isStartOtpVerified    Boolean          @default(false)
+  isEndOtpVerified      Boolean          @default(false)
+  isEmergency           Boolean          @default(false)
+
+  // Execution Timestamps
+  dispatchedAt          DateTime?        @db.Timestamptz(6)
+  startedAt             DateTime?        @db.Timestamptz(6)
+  completedAt           DateTime?        @db.Timestamptz(6)
+  cancelledAt           DateTime?        @db.Timestamptz(6)
+  createdAt             DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime         @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  customer       User                   @relation("CustomerBookings", fields: [customerId], references: [id], onDelete: Restrict)
+  service        Service                @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  provider       ProviderProfile?       @relation("ProviderBookings", fields: [providerId], references: [id], onDelete: Restrict)
+  cityHub        CityHub                @relation(fields: [cityHubId], references: [id], onDelete: Restrict)
+  serviceArea    ServiceArea?           @relation(fields: [serviceAreaId], references: [id], onDelete: SetNull)
+  coupon         Coupon?                @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  photos         BookingPhoto[]
+  statusHistory  BookingStatusHistory[]
+  assignments    ProviderAssignment[]
+  completionRequests   BookingCompletionRequest[]
+  completionChallenges BookingCompletionChallenge[]
+  quotations     Quotation[]
+  cancellation   BookingCancellation?
+  payments       Payment[]
+  refunds        Refund[]
+  commission     Commission?
+  ledgerEntries  FinancialLedgerEntry[]
+  financialAdjustments FinancialAdjustment[]
+  review         Review?
+  complaints     Complaint[]
+  notifications  Notification[]
+  pricingSnapshot BookingPricingSnapshot?
+  quotationDecisions QuotationDecision[]
+  integrityReports IntegrityReport[]
+  integrityCases   IntegrityCase[]
+  integrityEvents  MarketplaceIntegrityEvent[]
+
+  @@index([customerId, createdAt(sort: Desc)])
+  @@index([customerId, status, createdAt(sort: Desc)])
+  @@index([providerId, status, scheduledDate])
+  @@index([cityHubId, serviceAreaId, scheduledDate])
+  @@index([status, scheduledDate])
+  @@index([isEmergency, status])
+  @@map("bookings")
+}
+
+model BookingPhoto {
+  id               String                  @id @default(uuid(7)) @db.Uuid
+  bookingId        String                  @db.Uuid
+  uploadedByUserId String                  @db.Uuid
+  fileUrl          String                  @db.VarChar(500)
+  storageKey       String?                 @db.VarChar(255)
+  fileSizeBytes    Int?
+  mimeType         String?                 @db.VarChar(50)
+  checksumSha256   String?                 @db.VarChar(64)
+  ingestionStatus  DocumentIngestionStatus @default(UPLOAD_PENDING)
+  scanResult       String?                 @db.VarChar(100)
+  scannedAt        DateTime?               @db.Timestamptz(6)
+  deletedAt        DateTime?               @db.Timestamptz(6)
+  isLegalHold      Boolean                 @default(false)
+  stage            PhotoStage
+  caption          String?                 @db.VarChar(255)
+  createdAt        DateTime                @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  booking        Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  uploadedByUser User    @relation("UserUploadedPhotos", fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId, stage])
+  @@index([bookingId, ingestionStatus, deletedAt])
+  @@map("booking_photos")
+}
+
+model BookingCompletionRequest {
+  id                String                  @id @default(uuid(7)) @db.Uuid
+  bookingId         String                  @db.Uuid
+  providerId        String                  @db.Uuid
+  quotationId       String?                 @db.Uuid
+  status            CompletionRequestStatus @default(PENDING_CUSTOMER_CONFIRMATION)
+  summary           String                  @db.Text
+  workNotes         String?                 @db.Text
+  evidencePhotoIds  Json                    @default("[]")
+  requestedAt       DateTime                @default(now()) @db.Timestamptz(6)
+  confirmedAt       DateTime?               @db.Timestamptz(6)
+  confirmedByUserId String?                 @db.Uuid
+  createdAt         DateTime                @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime                @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  booking         Booking                      @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  provider        ProviderProfile              @relation("ProviderCompletionRequests", fields: [providerId], references: [id], onDelete: Restrict)
+  quotation       Quotation?                   @relation(fields: [quotationId], references: [id], onDelete: SetNull)
+  confirmedByUser User?                        @relation("CustomerConfirmedCompletions", fields: [confirmedByUserId], references: [id], onDelete: SetNull)
+  challenges      BookingCompletionChallenge[]
+
+  @@index([bookingId, status])
+  @@index([providerId, requestedAt(sort: Desc)])
+  @@map("booking_completion_requests")
+}
+
+model BookingCompletionChallenge {
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  bookingId           String    @db.Uuid
+  completionRequestId String    @db.Uuid
+  customerId          String    @db.Uuid
+  otpHash             String    @db.VarChar(128)
+  expiresAt           DateTime  @db.Timestamptz(6)
+  attempts            Int       @default(0)
+  maxAttempts         Int       @default(5)
+  resendCount         Int       @default(0)
+  maxResends          Int       @default(3)
+  lastSentAt          DateTime  @default(now()) @db.Timestamptz(6)
+  consumedAt          DateTime? @db.Timestamptz(6)
+  isInvalidated       Boolean   @default(false)
+  createdAt           DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  booking           Booking                  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  completionRequest BookingCompletionRequest @relation(fields: [completionRequestId], references: [id], onDelete: Restrict)
+  customer          User                     @relation("CustomerCompletionChallenges", fields: [customerId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId, consumedAt, isInvalidated])
+  @@index([expiresAt])
+  @@map("booking_completion_challenges")
+}
+
+model BookingStatusHistory {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  bookingId   String         @db.Uuid
+  actorUserId String?        @db.Uuid
+  fromStatus  BookingStatus?
+  toStatus    BookingStatus
+  reasonNote  String?        @db.Text
+  metadata    Json?
+  createdAt   DateTime       @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  actorUser User?   @relation("ActorStatusHistory", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([bookingId, createdAt(sort: Asc)])
+  @@map("booking_status_history")
+}
+
+model ProviderAssignment {
+  id                     String           @id @default(uuid(7)) @db.Uuid
+  bookingId              String           @db.Uuid
+  providerId             String           @db.Uuid
+  assignmentMethod       String           @default("MANUAL_ADMIN") @db.VarChar(30)
+  status                 AssignmentStatus @default(ASSIGNED)
+  responseTimeoutSeconds Int              @default(180)
+  offeredAt              DateTime         @default(now()) @db.Timestamptz(6)
+  respondedAt            DateTime?        @db.Timestamptz(6)
+  rejectionReason        String?          @db.VarChar(255)
+  createdAt              DateTime         @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  booking  Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  provider ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId, status])
+  @@index([providerId, status])
+  @@index([status, offeredAt])
+  @@map("provider_assignments")
+}
+
+model Quotation {
+  id                     String                 @id @default(uuid(7)) @db.Uuid
+  quotationNumber        String                 @unique @db.VarChar(30)
+  bookingId              String                 @db.Uuid
+  inspectorProviderId    String                 @db.Uuid
+  createdByUserId        String?                @db.Uuid
+  quotationScope         QuotationScope         @default(PRIMARY)
+  parentQuotationId      String?                @db.Uuid
+  revisionNumber         Int                    @default(1)
+  revisionReason         String?                @db.VarChar(500)
+  status                 QuotationStatus        @default(PENDING_APPROVAL)
+  currency               Currency               @default(INR)
+  laborCharges           Decimal                @default(0.00) @db.Decimal(10, 2)
+  materialCharges        Decimal                @default(0.00) @db.Decimal(10, 2)
+  otherCharges           Decimal                @default(0.00) @db.Decimal(10, 2)
+  subtotalPaise          Int                    @default(0)
+  taxTotalPaise          Int                    @default(0)
+  discountTotalPaise     Int                    @default(0)
+  transportChargesPaise  Int                    @default(0)
+  totalAmount            Decimal                @db.Decimal(10, 2)
+  totalAmountPaise       Int                    @default(0)
+  validityHours          Int                    @default(72)
+  expiresAt              DateTime?              @db.Timestamptz(6)
+  notes                  String?                @db.Text
+  warrantyTerms          String?                @db.VarChar(500)
+  submittedAt            DateTime               @default(now()) @db.Timestamptz(6)
+  customerDecision       QuotationDecisionType?
+  decidedByUserId        String?                @db.Uuid
+  decisionAt             DateTime?              @db.Timestamptz(6)
+  approvedTotalPaise     Int?
+  approvedAt             DateTime?              @db.Timestamptz(6)
+  rejectionReason        String?                @db.VarChar(255)
+  clarificationNote      String?                @db.Text
+  clarificationRequestedAt DateTime?            @db.Timestamptz(6)
+  workStartedAt          DateTime?              @db.Timestamptz(6)
+  workCompletedAt        DateTime?              @db.Timestamptz(6)
+  createdAt              DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt              DateTime               @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  booking            Booking                    @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  inspectorProvider  ProviderProfile            @relation("InspectorQuotations", fields: [inspectorProviderId], references: [id], onDelete: Restrict)
+  createdByUser      User?                      @relation("QuotationCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  decidedByUser      User?                      @relation("QuotationDecider", fields: [decidedByUserId], references: [id], onDelete: SetNull)
+  parentQuotation    Quotation?                 @relation("QuotationRevisions", fields: [parentQuotationId], references: [id], onDelete: Restrict)
+  revisions          Quotation[]                @relation("QuotationRevisions")
+  items              QuotationItem[]
+  decisions          QuotationDecision[]
+  completionRequests BookingCompletionRequest[]
+  payments           Payment[]
+  commissions        Commission[]
+  cancellations      BookingCancellation[]      @relation("CancellationLatestQuotation")
+  integrityEvents    MarketplaceIntegrityEvent[]
+
+  @@unique([bookingId, quotationScope, revisionNumber])
+  @@index([bookingId, revisionNumber(sort: Desc)])
+  @@index([bookingId, quotationScope, status])
+  @@map("quotations")
+}
+
+model QuotationItem {
+  id                  String            @id @default(uuid(7)) @db.Uuid
+  quotationId         String            @db.Uuid
+  itemDescription     String            @db.VarChar(255)
+  quantity            Decimal           @default(1.00) @db.Decimal(8, 2)
+  unit                String            @default("unit") @db.VarChar(30)
+  unitPrice           Decimal           @db.Decimal(10, 2)
+  totalPrice          Decimal           @db.Decimal(10, 2)
+  itemType            String            @default("LABOR") @db.VarChar(20)
+  lineItemType        QuotationItemType @default(LABOUR)
+  unitPricePaise      Int               @default(0)
+  taxAmountPaise      Int               @default(0)
+  discountAmountPaise Int               @default(0)
+  lineTotalPaise      Int               @default(0)
+  warrantyTerms       String?           @db.VarChar(500)
+  createdAt           DateTime          @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  quotation Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  @@index([quotationId])
+  @@map("quotation_items")
+}
+
+model QuotationDecision {
+  id                  String                @id @default(uuid(7)) @db.Uuid
+  quotationId         String                @db.Uuid
+  bookingId           String                @db.Uuid
+  quotationVersion    Int
+  quotationScope      QuotationScope
+  decisionType        QuotationDecisionType
+  actorUserId         String?               @db.Uuid
+  actorRole           String                @db.VarChar(20)
+  approvedAmountPaise Int?
+  currency            Currency?
+  reasonOrNote        String?               @db.Text
+  idempotencyKey      String?               @db.VarChar(100)
+  decidedAt           DateTime              @default(now()) @db.Timestamptz(6)
+  createdAt           DateTime              @default(now()) @db.Timestamptz(6)
+
+  quotation Quotation @relation(fields: [quotationId], references: [id], onDelete: Restrict)
+  booking   Booking   @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  actorUser User?     @relation("QuotationDecisionActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([bookingId, decidedAt(sort: Asc)])
+  @@index([quotationId, decidedAt(sort: Asc)])
+  @@map("quotation_decisions")
+}
+
+model BookingCancellation {
+  id                            String                  @id @default(uuid(7)) @db.Uuid
+  bookingId                     String                  @unique @db.Uuid
+  cancelledByUserId             String                  @db.Uuid
+  cancelledByRole               CancellationActor
+  reasonCode                    CancellationReasonCode?
+  reason                        String                  @db.VarChar(255)
+  detailedNotes                 String?                 @db.Text
+  explanation                   String?                 @db.Text
+  bookingStatusAtCancellation   BookingStatus?
+  assignmentStatusAtCancellation AssignmentStatus?
+  providerIdAtCancellation      String?                 @db.Uuid
+  providerAccepted              Boolean                 @default(false)
+  arrivalOrInspectionRecorded   Boolean                 @default(false)
+  quotationSubmitted            Boolean                 @default(false)
+  quotationStatusSnapshot       QuotationStatus?
+  workStarted                   Boolean                 @default(false)
+  pricingSnapshotId             String?                 @db.Uuid
+  latestQuotationId             String?                 @db.Uuid
+  inspectionFeePolicyDisclosed  Boolean                 @default(false)
+  cancellationFee               Decimal                 @default(0.00) @db.Decimal(10, 2)
+  refundStatus                  RefundStatus            @default(NOT_APPLICABLE)
+  cancelledAt                   DateTime                @default(now()) @db.Timestamptz(6)
+  createdAt                     DateTime                @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  booking         Booking                      @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  cancelledByUser User                         @relation("UserCancellations", fields: [cancelledByUserId], references: [id], onDelete: Restrict)
+  pricingSnapshot BookingPricingSnapshot?      @relation(fields: [pricingSnapshotId], references: [id], onDelete: SetNull)
+  latestQuotation Quotation?                   @relation("CancellationLatestQuotation", fields: [latestQuotationId], references: [id], onDelete: SetNull)
+  refunds         Refund[]
+  integrityEvents MarketplaceIntegrityEvent[]
+
+  @@index([providerIdAtCancellation, reasonCode, cancelledAt(sort: Desc)])
+  @@map("booking_cancellations")
+}
+
+// ==========================================
+// 5. PAYMENTS & FINANCIAL LEDGER DOMAIN
+// ==========================================
+
+model Payment {
+  id                   String        @id @default(uuid(7)) @db.Uuid
+  paymentReference     String        @unique @db.VarChar(30)
+  bookingId            String        @db.Uuid
+  customerId           String        @db.Uuid
+  quotationId          String?       @db.Uuid
+  amount               Decimal       @db.Decimal(10, 2)
+  amountPaise          Int           @default(0)
+  capturedAmountPaise  Int           @default(0)
+  refundedAmountPaise  Int           @default(0)
+  currency             Currency      @default(INR)
+  paymentMethod        PaymentMethod
+  status               PaymentStatus @default(PENDING)
+  gatewayProvider      String?       @default("MOCK") @db.VarChar(50)
+  gatewayTransactionId String?       @unique @db.VarChar(100)
+  gatewayOrderId       String?       @db.VarChar(100)
+  idempotencyKey       String        @unique @db.VarChar(100)
+  requestHash          String?       @db.VarChar(64)
+  financialSnapshot    Json?
+  gatewayResponse      Json?
+  authorizedAt         DateTime?     @db.Timestamptz(6)
+  capturedAt           DateTime?     @db.Timestamptz(6)
+  paidAt               DateTime?     @db.Timestamptz(6)
+  failedAt             DateTime?     @db.Timestamptz(6)
+  cancelledAt          DateTime?     @db.Timestamptz(6)
+  failureCode          String?       @db.VarChar(80)
+  failureReason        String?       @db.VarChar(500)
+  attemptCount         Int           @default(1)
+  createdAt            DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime      @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  booking              Booking                @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  customer             User                   @relation("CustomerPayments", fields: [customerId], references: [id], onDelete: Restrict)
+  quotation            Quotation?             @relation(fields: [quotationId], references: [id], onDelete: SetNull)
+  transactions         PaymentTransaction[]
+  gatewayEvents        PaymentGatewayEvent[]
+  refunds              Refund[]
+  commissions          Commission[]
+  ledgerEntries        FinancialLedgerEntry[]
+  financialAdjustments FinancialAdjustment[]
+
+  @@index([bookingId, status])
+  @@index([customerId, createdAt(sort: Desc)])
+  @@index([gatewayOrderId])
+  @@map("payments")
+}
+
+model PaymentTransaction {
+  id                   String        @id @default(uuid(7)) @db.Uuid
+  paymentId            String        @db.Uuid
+  attemptNumber        Int
+  transactionType      String        @db.VarChar(40)
+  status               PaymentStatus
+  amountPaise          Int
+  currency             Currency      @default(INR)
+  gatewayProvider      String        @db.VarChar(50)
+  gatewayOrderId       String?       @db.VarChar(100)
+  gatewayTransactionId String?       @db.VarChar(100)
+  errorCode            String?       @db.VarChar(80)
+  errorMessage         String?       @db.VarChar(500)
+  sanitizedPayload     Json?
+  createdAt            DateTime      @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId, createdAt(sort: Asc)])
+  @@index([gatewayOrderId])
+  @@map("payment_transactions")
+}
+
+model PaymentGatewayEvent {
+  id                   String                  @id @default(uuid(7)) @db.Uuid
+  gatewayProvider      String                  @db.VarChar(50)
+  eventId              String                  @db.VarChar(120)
+  eventType            String                  @db.VarChar(80)
+  paymentId            String?                 @db.Uuid
+  refundId             String?                 @db.Uuid
+  gatewayOrderId       String?                 @db.VarChar(100)
+  gatewayTransactionId String?                 @db.VarChar(100)
+  amountPaise          Int?
+  currency             Currency?
+  signatureVerified    Boolean                 @default(false)
+  processingStatus     WebhookProcessingStatus @default(RECEIVED)
+  payloadHash          String                  @db.VarChar(64)
+  sanitizedPayload     Json
+  errorMessage         String?                 @db.VarChar(500)
+  processedAt          DateTime?               @db.Timestamptz(6)
+  createdAt            DateTime                @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  refund  Refund?  @relation(fields: [refundId], references: [id], onDelete: SetNull)
+
+  @@unique([gatewayProvider, eventId])
+  @@index([paymentId, createdAt(sort: Desc)])
+  @@index([processingStatus, createdAt(sort: Desc)])
+  @@map("payment_gateway_events")
+}
+
+model FinancialIdempotencyRecord {
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  scope              String   @db.VarChar(60)
+  actorUserId        String   @db.Uuid
+  idempotencyKey     String   @db.VarChar(100)
+  requestHash        String   @db.VarChar(64)
+  resourceType       String   @db.VarChar(50)
+  resourceId         String   @db.Uuid
+  responseStatusCode Int
+  responseBody       Json
+  createdAt          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([scope, actorUserId, idempotencyKey])
+  @@index([resourceType, resourceId])
+  @@map("financial_idempotency_records")
+}
+
+model Refund {
+  id                String       @id @default(uuid(7)) @db.Uuid
+  refundReference   String       @unique @db.VarChar(30)
+  paymentId         String       @db.Uuid
+  bookingId         String       @db.Uuid
+  amount            Decimal      @db.Decimal(10, 2)
+  amountPaise       Int          @default(0)
+  currency          Currency     @default(INR)
+  refundType        RefundType   @default(PARTIAL)
+  reason            String       @db.VarChar(255)
+  status            RefundStatus @default(PENDING)
+  complaintId       String?      @db.Uuid
+  cancellationId    String?      @db.Uuid
+  requestedByUserId String?      @db.Uuid
+  requestedByRole   String?      @db.VarChar(30)
+  approvedByAdminId String?      @db.Uuid
+  approvedAt        DateTime?    @db.Timestamptz(6)
+  rejectedByAdminId String?      @db.Uuid
+  rejectedAt        DateTime?    @db.Timestamptz(6)
+  rejectionReason   String?      @db.VarChar(500)
+  executedByAdminId String?      @db.Uuid
+  gatewayRefundId   String?      @unique @db.VarChar(100)
+  idempotencyKey    String       @unique @db.VarChar(100)
+  gatewayResponse   Json?
+  processedAt       DateTime?    @db.Timestamptz(6)
+  failedAt          DateTime?    @db.Timestamptz(6)
+  failureReason     String?      @db.VarChar(500)
+  retryCount        Int          @default(0)
+  createdAt         DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime     @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  payment         Payment                @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  booking         Booking                @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  complaint       Complaint?             @relation(fields: [complaintId], references: [id], onDelete: SetNull)
+  cancellation    BookingCancellation?   @relation(fields: [cancellationId], references: [id], onDelete: SetNull)
+  requestedByUser User?                  @relation("RefundRequestedBy", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  approvedByAdmin User?                  @relation("RefundApprovedBy", fields: [approvedByAdminId], references: [id], onDelete: Restrict)
+  rejectedByAdmin User?                  @relation("RefundRejectedBy", fields: [rejectedByAdminId], references: [id], onDelete: Restrict)
+  executedByAdmin User?                  @relation("RefundExecutedBy", fields: [executedByAdminId], references: [id], onDelete: Restrict)
+  gatewayEvents   PaymentGatewayEvent[]
+  ledgerEntries   FinancialLedgerEntry[]
+
+  @@index([paymentId])
+  @@index([bookingId])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([complaintId])
+  @@map("refunds")
+}
+
+model Commission {
+  id                       String           @id @default(uuid(7)) @db.Uuid
+  bookingId                String           @unique @db.Uuid
+  providerId               String           @db.Uuid
+  paymentId                String?          @db.Uuid
+  quotationId              String?          @db.Uuid
+  settlementId             String?          @db.Uuid
+  currency                 Currency         @default(INR)
+  grossAmount              Decimal          @db.Decimal(10, 2)
+  grossAmountPaise         Int              @default(0)
+  commissionRate           Decimal          @default(10.00) @db.Decimal(5, 2)
+  commissionRateBps        Int              @default(1000)
+  commissionAmount         Decimal          @db.Decimal(10, 2)
+  commissionAmountPaise    Int              @default(0)
+  platformFee              Decimal          @default(0.00) @db.Decimal(10, 2)
+  platformFeePaise         Int              @default(0)
+  taxAmountPaise           Int              @default(0)
+  discountAmountPaise      Int              @default(0)
+  netProviderEarnings      Decimal          @db.Decimal(10, 2)
+  netProviderEarningsPaise Int              @default(0)
+  roundingPolicy           String           @default("HALF_EVEN") @db.VarChar(30)
+  status                   CommissionStatus @default(CALCULATED)
+  eligibleAt               DateTime?        @db.Timestamptz(6)
+  eligibilityHoldReason    String?          @db.VarChar(255)
+  calculatedAt             DateTime         @default(now()) @db.Timestamptz(6)
+  createdAt                DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt                DateTime         @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  booking    Booking         @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  provider   ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  payment    Payment?        @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  quotation  Quotation?      @relation(fields: [quotationId], references: [id], onDelete: SetNull)
+  settlement Settlement?     @relation(fields: [settlementId], references: [id], onDelete: SetNull)
+
+  @@index([providerId, status])
+  @@index([settlementId])
+  @@map("commissions")
+}
+
+model Settlement {
+  id                  String           @id @default(uuid(7)) @db.Uuid
+  settlementReference String           @unique @db.VarChar(30)
+  providerId          String           @db.Uuid
+  currency            Currency         @default(INR)
+  totalAmount         Decimal          @db.Decimal(10, 2)
+  amountPaise         Int              @default(0)
+  commissionCount     Int              @default(1)
+  status              SettlementStatus @default(PROCESSING)
+  payoutMethod        String           @default("UPI") @db.VarChar(30)
+  payoutUpiId         String?          @db.VarChar(100)
+  payoutTransactionId String?          @unique @db.VarChar(100)
+  idempotencyKey      String?          @unique @db.VarChar(100)
+  requestedByUserId   String?          @db.Uuid
+  approvedByAdminId   String?          @db.Uuid
+  approvedAt          DateTime?        @db.Timestamptz(6)
+  rejectedByAdminId   String?          @db.Uuid
+  rejectedAt          DateTime?        @db.Timestamptz(6)
+  rejectionReason     String?          @db.VarChar(500)
+  processedByAdminId  String?          @db.Uuid
+  settledAt           DateTime?        @db.Timestamptz(6)
+  failedAt            DateTime?        @db.Timestamptz(6)
+  failureReason       String?          @db.VarChar(500)
+  retryCount          Int              @default(0)
+  metadata            Json?
+  createdAt           DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime         @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  provider             ProviderProfile        @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  requestedByUser      User?                  @relation("SettlementRequestedBy", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  approvedByAdmin      User?                  @relation("SettlementApprovedBy", fields: [approvedByAdminId], references: [id], onDelete: Restrict)
+  rejectedByAdmin      User?                  @relation("SettlementRejectedBy", fields: [rejectedByAdminId], references: [id], onDelete: Restrict)
+  processedByAdmin     User?                  @relation("SettlementProcessedBy", fields: [processedByAdminId], references: [id], onDelete: Restrict)
+  commissions          Commission[]
+  ledgerEntries        FinancialLedgerEntry[]
+  financialAdjustments FinancialAdjustment[]
+
+  @@index([providerId, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@map("settlements")
+}
+
+model FinancialAdjustment {
+  id                  String                       @id @default(uuid(7)) @db.Uuid
+  adjustmentReference String                       @unique @db.VarChar(30)
+  direction           FinancialAdjustmentDirection
+  amountPaise         Int
+  currency            Currency                     @default(INR)
+  providerId          String?                      @db.Uuid
+  bookingId           String?                      @db.Uuid
+  paymentId           String?                      @db.Uuid
+  settlementId        String?                      @db.Uuid
+  reason              String                       @db.Text
+  idempotencyKey      String                       @unique @db.VarChar(100)
+  createdByAdminId    String                       @db.Uuid
+  createdAt           DateTime                     @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  provider       ProviderProfile?       @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  booking        Booking?               @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  payment        Payment?               @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  settlement     Settlement?            @relation(fields: [settlementId], references: [id], onDelete: Restrict)
+  createdByAdmin User                   @relation("FinancialAdjustmentCreator", fields: [createdByAdminId], references: [id], onDelete: Restrict)
+  ledgerEntries  FinancialLedgerEntry[]
+
+  @@index([providerId, createdAt(sort: Desc)])
+  @@map("financial_adjustments")
+}
+
+model FinancialLedgerEntry {
+  id             String               @id @default(uuid(7)) @db.Uuid
+  journalBatchId String               @db.Uuid
+  eventType      LedgerEventType
+  accountType    LedgerAccountType
+  direction      LedgerEntryDirection
+  amountPaise    Int
+  currency       Currency             @default(INR)
+  providerId     String?              @db.Uuid
+  bookingId      String?              @db.Uuid
+  paymentId      String?              @db.Uuid
+  refundId       String?              @db.Uuid
+  settlementId   String?              @db.Uuid
+  adjustmentId   String?              @db.Uuid
+  idempotencyKey String               @unique @db.VarChar(150)
+  postedByUserId String?              @db.Uuid
+  description    String               @db.VarChar(255)
+  metadata       Json?
+  createdAt      DateTime             @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  provider     ProviderProfile?     @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  booking      Booking?             @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  payment      Payment?             @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  refund       Refund?              @relation(fields: [refundId], references: [id], onDelete: Restrict)
+  settlement   Settlement?          @relation(fields: [settlementId], references: [id], onDelete: Restrict)
+  adjustment   FinancialAdjustment? @relation(fields: [adjustmentId], references: [id], onDelete: Restrict)
+  postedByUser User?                @relation("LedgerPostedBy", fields: [postedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([journalBatchId])
+  @@index([providerId, accountType, createdAt(sort: Desc)])
+  @@index([bookingId, createdAt(sort: Asc)])
+  @@index([paymentId])
+  @@index([settlementId])
+  @@map("financial_ledger_entries")
+}
+
+model Coupon {
+  id                 String       @id @default(uuid(7)) @db.Uuid
+  code               String       @unique @db.VarChar(30)
+  title              String       @db.VarChar(100)
+  description        String?      @db.VarChar(255)
+  discountType       DiscountType @default(FLAT_AMOUNT)
+  discountValue      Decimal      @db.Decimal(10, 2)
+  minimumOrderAmount Decimal      @default(0.00) @db.Decimal(10, 2)
+  maximumDiscount    Decimal?     @db.Decimal(10, 2)
+  maxUsesPerUser     Int          @default(1)
+  totalUsesLimit     Int?
+  currentUsesCount   Int          @default(0)
+  validFrom          DateTime     @db.Date
+  validUntil         DateTime     @db.Date
+  isActive           Boolean      @default(true)
+  createdAt          DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime     @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  bookings Booking[]
+
+  @@index([isActive, validFrom, validUntil])
+  @@map("coupons")
+}
+
+// ==========================================
+// 6. GOVERNANCE, SUPPORT & EXPERIENCE DOMAIN
+// ==========================================
+
+model Review {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  bookingId  String   @unique @db.Uuid
+  customerId String   @db.Uuid
+  providerId String   @db.Uuid
+  serviceId  String   @db.Uuid
+  rating     Int
+  title      String?  @db.VarChar(100)
+  comment    String   @db.Text
+  isVerified Boolean  @default(true)
+  isPublic   Boolean  @default(true)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  booking  Booking         @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  customer User            @relation("CustomerReviews", fields: [customerId], references: [id], onDelete: Restrict)
+  provider ProviderProfile @relation("ProviderReviews", fields: [providerId], references: [id], onDelete: Restrict)
+  service  Service         @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@index([providerId, rating(sort: Desc)])
+  @@index([serviceId, rating(sort: Desc)])
+  @@map("reviews")
+}
+
+model Complaint {
+  id                String            @id @default(uuid(7)) @db.Uuid
+  ticketId          String            @unique @db.VarChar(30)
+  bookingId         String            @db.Uuid
+  customerId        String            @db.Uuid
+  providerId        String?           @db.Uuid
+  assignedAdminId   String?           @db.Uuid
+  category          ComplaintCategory
+  severity          ComplaintSeverity @default(MEDIUM)
+  status            ComplaintStatus   @default(SUBMITTED)
+  description       String            @db.Text
+  resolutionNotes   String?           @db.Text
+  resolvedAt        DateTime?         @db.Timestamptz(6)
+  closedAt          DateTime?         @db.Timestamptz(6)
+  reopenedBookingAt DateTime?         @db.Timestamptz(6)
+  createdAt         DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime          @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  booking       Booking               @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  customer      User                  @relation("CustomerComplaints", fields: [customerId], references: [id], onDelete: Restrict)
+  provider      ProviderProfile?      @relation("ProviderComplaints", fields: [providerId], references: [id], onDelete: SetNull)
+  assignedAdmin User?                 @relation("AdminAssignedComplaints", fields: [assignedAdminId], references: [id], onDelete: SetNull)
+  activities    ComplaintActivity[]
+  evidence      ComplaintEvidence[]
+  resolutions   ComplaintResolution[]
+  refunds       Refund[]
+
+  @@index([bookingId])
+  @@index([customerId, status])
+  @@index([providerId, status])
+  @@index([assignedAdminId, status])
+  @@map("complaints")
+}
+
+model ComplaintActivity {
+  id          String              @id @default(uuid(7)) @db.Uuid
+  complaintId String              @db.Uuid
+  actorUserId String              @db.Uuid
+  actorType   String              @db.VarChar(20)
+  actionType  String              @db.VarChar(60)
+  visibility  ComplaintVisibility @default(PUBLIC_CASE)
+  message     String              @db.Text
+  metadata    Json?
+  createdAt   DateTime            @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Restrict)
+  actorUser User      @relation("ComplaintActivityActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([complaintId, createdAt(sort: Asc)])
+  @@index([complaintId, visibility])
+  @@map("complaint_activities")
+}
+
+model ComplaintEvidence {
+  id               String                  @id @default(uuid(7)) @db.Uuid
+  complaintId      String                  @db.Uuid
+  uploadedByUserId String                  @db.Uuid
+  uploaderRole     String                  @db.VarChar(20)
+  storageKey       String                  @db.VarChar(255)
+  fileSizeBytes    Int
+  mimeType         String                  @db.VarChar(50)
+  checksumSha256   String?                 @db.VarChar(64)
+  ingestionStatus  DocumentIngestionStatus @default(UPLOAD_PENDING)
+  scanResult       String?                 @db.VarChar(100)
+  scannedAt        DateTime?               @db.Timestamptz(6)
+  deletedAt        DateTime?               @db.Timestamptz(6)
+  isLegalHold      Boolean                 @default(false)
+  caption          String?                 @db.VarChar(255)
+  createdAt        DateTime                @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  complaint      Complaint @relation(fields: [complaintId], references: [id], onDelete: Restrict)
+  uploadedByUser User      @relation("ComplaintEvidenceUploader", fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([complaintId, ingestionStatus, deletedAt])
+  @@map("complaint_evidence")
+}
+
+model ComplaintResolution {
+  id               String                  @id @default(uuid(7)) @db.Uuid
+  complaintId      String                  @db.Uuid
+  resolutionType   ComplaintResolutionType
+  decisionSummary  String                  @db.Text
+  reason           String                  @db.Text
+  decidedByAdminId String                  @db.Uuid
+  previousStatus   ComplaintStatus
+  newStatus        ComplaintStatus
+  evidenceIds      Json                    @default("[]")
+  createdAt        DateTime                @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  complaint      Complaint @relation(fields: [complaintId], references: [id], onDelete: Restrict)
+  decidedByAdmin User      @relation("ComplaintResolutionAdmin", fields: [decidedByAdminId], references: [id], onDelete: Restrict)
+
+  @@index([complaintId, createdAt(sort: Desc)])
+  @@map("complaint_resolutions")
+}
+
+model Notification {
+  id                      String                   @id @default(uuid(7)) @db.Uuid
+  userId                  String                   @db.Uuid
+  bookingId               String?                  @db.Uuid
+  channel                 NotificationChannel      @default(IN_APP)
+  category                NotificationCategory     @default(SYSTEM)
+  eventType               String                   @default("SYSTEM_NOTICE") @db.VarChar(80)
+  priority                NotificationPriority     @default(NORMAL)
+  audienceRole            NotificationAudienceRole @default(CUSTOMER)
+  requiredAdminPermission String?                  @db.VarChar(60)
+  idempotencyKey          String?                  @unique @db.VarChar(160)
+  title                   String                   @db.VarChar(150)
+  body                    String                   @db.Text
+  actionUrl               String?                  @db.VarChar(255)
+  deepLink                String?                  @db.VarChar(255)
+  structuredData          Json?
+  language                String                   @default("en") @db.VarChar(10)
+  templateKey             String?                  @db.VarChar(80)
+  templateVersion         Int                      @default(1)
+  isMandatory             Boolean                  @default(false)
+  expiresAt               DateTime?                @db.Timestamptz(6)
+  isRead                  Boolean                  @default(false)
+  readAt                  DateTime?                @db.Timestamptz(6)
+  sentAt                  DateTime                 @default(now()) @db.Timestamptz(6)
+  createdAt               DateTime                 @default(now()) @db.Timestamptz(6)
+  updatedAt               DateTime                 @default(now()) @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  user       User                   @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  booking    Booking?               @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  deliveries NotificationDelivery[]
+
+  @@index([userId, isRead, sentAt(sort: Desc)])
+  @@index([userId, audienceRole, isRead, createdAt(sort: Desc)], map: "notifications_user_role_read_created_idx")
+  @@index([audienceRole, createdAt(sort: Desc)], map: "notifications_audience_role_created_idx")
+  @@map("notifications")
+}
+
+model AdminActivityLog {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  sequenceNumber   BigInt   @unique
+  prevHash         String   @db.VarChar(64)
+  recordHash       String   @unique @db.VarChar(64)
+  canonicalPayload String   @db.Text
+  adminUserId      String   @db.Uuid
+  actionType       String   @db.VarChar(80)
+  targetEntityType String   @db.VarChar(50)
+  targetEntityId   String   @db.Uuid
+  description      String   @db.Text
+  ipAddress        String?  @db.VarChar(45)
+  userAgent        String?  @db.VarChar(255)
+  diffSnapshot     Json?
+  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  adminUser User @relation("AdminUserLogs", fields: [adminUserId], references: [id], onDelete: Restrict)
+
+  @@index([sequenceNumber])
+  @@index([recordHash])
+  @@index([targetEntityType, targetEntityId])
+  @@index([adminUserId, createdAt(sort: Desc)])
+  @@map("admin_activity_logs")
+}
+
+model LegacyAdminActivityLog {
+  id                 String   @id @db.Uuid
+  adminUserId        String   @db.Uuid
+  actionType         String   @db.VarChar(80)
+  targetEntityType   String   @db.VarChar(50)
+  targetEntityId     String   @db.Uuid
+  description        String   @db.Text
+  ipAddress          String?  @db.VarChar(45)
+  diffSnapshot       Json?
+  createdAt          DateTime @db.Timestamptz(6)
+  archivedAt         DateTime @default(now()) @db.Timestamptz(6)
+  verificationStatus String   @default("HISTORICAL_UNVERIFIED") @db.VarChar(40)
+
+  @@index([createdAt(sort: Desc)])
+  @@map("legacy_admin_activity_logs")
+}
+
+model AuditChainHead {
+  id             Int      @id @default(1)
+  sequenceNumber BigInt   @default(0)
+  recordHash     String   @db.VarChar(64)
+  updatedAt      DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@map("audit_chain_head")
+}
+
+// ==========================================
+// 12. ADMINISTRATIVE & SECURITY DOMAIN (Batch 2D)
+// ==========================================
+
+model AdminProfile {
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  userId              String    @unique @db.Uuid
+  role                AdminRole @default(SUPPORT_ADMIN)
+  fullName            String    @db.VarChar(120)
+  employeeId          String?   @unique @db.VarChar(50)
+  department          String    @db.VarChar(100)
+
+  // AAL2: RFC 6238 Software TOTP (AES-256-GCM Encrypted at Rest)
+  isTotpEnabled       Boolean   @default(false)
+  totpSecretEncrypted String?   @db.Text
+  totpAuthTag         String?   @db.VarChar(64)
+  totpIv              String?   @db.VarChar(64)
+  totpKeyVersion      String?   @db.VarChar(50)
+  twoFactorEnrolledAt DateTime? @db.Timestamptz(6)
+  lastTotpStep        BigInt?
+
+  // Pending TOTP Replacement / Single-Use Onboarding & Challenge JTI Tracking (Batch 2D-B2)
+  pendingTotpSecretEncrypted String?   @db.Text
+  pendingTotpAuthTag         String?   @db.VarChar(64)
+  pendingTotpIv              String?   @db.VarChar(64)
+  pendingTotpKeyVersion      String?   @db.VarChar(50)
+  pendingTotpExpiresAt       DateTime? @db.Timestamptz(6)
+  pendingMfaChallengeJti     String?   @db.Uuid
+
+  // AAL3 Conditional Target: WebAuthn / FIDO2 Hardware Key Support
+  isWebAuthnEnabled   Boolean   @default(false)
+
+  // MFA Brute-Force & Lockout Controls
+  failedMfaAttempts   Int       @default(0)
+  mfaLockoutUntil     DateTime? @db.Timestamptz(6)
+
+  // Operational Permissions & Rate Controls
+  canUnmaskPii        Boolean   @default(false)
+  maxReviewsPerHour   Int       @default(25)
+
+  createdAt           DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  user                User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recoveryCodes       AdminRecoveryCode[]
+  sessions            AdminSession[]
+  webAuthnCredentials AdminWebAuthnCredential[]
+  sentInvitations     AdminInvitation[]          @relation("AdminSentInvitations")
+  kycStage1Reviews    KycReviewAction[]          @relation("Stage1ReviewerActions")
+  kycStage2Approvals  KycReviewAction[]          @relation("Stage2ApproverActions")
+
+  @@index([role])
+  @@index([employeeId])
+  @@map("admin_profiles")
+}
+
+model AdminWebAuthnCredential {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  adminProfileId String       @db.Uuid
+  credentialId   String       @unique @db.VarChar(255)
+  publicKey      Bytes
+  counter        BigInt       @default(0)
+  transports     String?      @db.VarChar(100)
+  aaguid         String?      @db.VarChar(36)
+  nickname       String?      @db.VarChar(100)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
+  lastUsedAt     DateTime?    @db.Timestamptz(6)
+
+  // Relations
+  adminProfile   AdminProfile @relation(fields: [adminProfileId], references: [id], onDelete: Cascade)
+
+  @@index([adminProfileId])
+  @@map("admin_webauthn_credentials")
+}
+
+model AdminRecoveryCode {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  adminProfileId String       @db.Uuid
+  codeHash       String       @db.VarChar(255)
+  usedAt         DateTime?    @db.Timestamptz(6)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  adminProfile   AdminProfile @relation(fields: [adminProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([adminProfileId, codeHash])
+  @@index([adminProfileId, usedAt])
+  @@map("admin_recovery_codes")
+}
+
+model AdminSession {
+  id                String       @id @default(uuid(7)) @db.Uuid
+  adminProfileId    String       @db.Uuid
+  refreshTokenHash  String       @unique @db.VarChar(128)
+  familyId          String       @db.Uuid
+  ipAddress         String?      @db.VarChar(45)
+  userAgent         String?      @db.VarChar(255)
+  deviceFingerprint String?      @db.VarChar(128)
+  expiresAt         DateTime     @db.Timestamptz(6)
+  isRevoked         Boolean      @default(false)
+  revokedAt         DateTime?    @db.Timestamptz(6)
+  revocationReason  String?      @db.VarChar(100)
+  lastActivityAt    DateTime     @default(now()) @db.Timestamptz(6)
+  createdAt         DateTime     @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  adminProfile      AdminProfile @relation(fields: [adminProfileId], references: [id], onDelete: Cascade)
+
+  @@index([adminProfileId, isRevoked, expiresAt])
+  @@index([familyId])
+  @@map("admin_sessions")
+}
+
+model AdminInvitation {
+  id                  String           @id @default(uuid(7)) @db.Uuid
+  invitedByAdminId    String           @db.Uuid
+  email               String           @db.VarChar(255)
+  fullName            String           @db.VarChar(120)
+  assignedRole        AdminRole
+  employeeId          String?          @db.VarChar(50)
+  department          String           @db.VarChar(100)
+  invitationTokenHash String           @unique @db.VarChar(128)
+  status              InvitationStatus @default(PENDING)
+  isActive            Boolean          @default(true)
+  replacesInvitationId String?         @db.Uuid
+  expiresAt           DateTime         @db.Timestamptz(6)
+  acceptedAt          DateTime?        @db.Timestamptz(6)
+  isRevoked           Boolean          @default(false)
+  revokedAt           DateTime?        @db.Timestamptz(6)
+  createdAt           DateTime         @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  invitedBy           AdminProfile            @relation("AdminSentInvitations", fields: [invitedByAdminId], references: [id], onDelete: Restrict)
+  outbox              AdminInvitationOutbox?
+
+  @@index([email, status])
+  @@index([invitationTokenHash])
+  @@map("admin_invitations")
+}
+
+model AdminInvitationOutbox {
+  id              String       @id @default(uuid(7)) @db.Uuid
+  invitationId    String       @unique @db.Uuid
+  recipientEmail  String       @db.VarChar(255)
+  idempotencyKey  String       @unique @db.VarChar(128)
+  encryptedToken  String?      @db.Text
+  tokenIv         String?      @db.VarChar(64)
+  tokenAuthTag    String?      @db.VarChar(64)
+  tokenKeyVersion String?      @db.VarChar(50)
+  status          OutboxStatus @default(PENDING)
+  attempts        Int          @default(0)
+  maxAttempts     Int          @default(3)
+  lastError       String?      @db.Text
+  nextRetryAt     DateTime?    @db.Timestamptz(6)
+  lockedAt        DateTime?    @db.Timestamptz(6)
+  leaseExpiresAt  DateTime?    @db.Timestamptz(6)
+  deliveredAt     DateTime?    @db.Timestamptz(6)
+  createdAt       DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime     @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  invitation     AdminInvitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextRetryAt])
+  @@index([status, leaseExpiresAt])
+  @@map("admin_invitation_outbox")
+}
+
+model KycReviewAction {
+  id                   String            @id @default(uuid(7)) @db.Uuid
+  providerId           String            @db.Uuid
+  stage1ReviewerId     String            @db.Uuid
+  stage2ApproverId     String?           @db.Uuid
+  stage1ActionId       String?           @db.Uuid
+  action               KycActionType
+  documentId           String?           @db.Uuid
+  serviceId            String?           @db.Uuid
+  rejectionCode        String?           @db.VarChar(50)
+  reviewerNotes        String?           @db.Text
+  endorsementExpiresAt DateTime?         @db.Timestamptz(6)
+  ipAddress            String?           @db.VarChar(45)
+  userAgent            String?           @db.VarChar(255)
+  diffSnapshot         Json?
+  createdAt            DateTime          @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  provider             ProviderProfile   @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  stage1Reviewer       AdminProfile      @relation("Stage1ReviewerActions", fields: [stage1ReviewerId], references: [id], onDelete: Restrict)
+  stage2Approver       AdminProfile?     @relation("Stage2ApproverActions", fields: [stage2ApproverId], references: [id], onDelete: Restrict)
+  stage1Action         KycReviewAction?  @relation("Stage1ToStage2", fields: [stage1ActionId], references: [id], onDelete: Restrict)
+  stage2Actions        KycReviewAction[] @relation("Stage1ToStage2")
+  document             ProviderDocument? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  service              Service?          @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@index([providerId, createdAt(sort: Desc)])
+  @@index([stage1ReviewerId, createdAt(sort: Desc)])
+  @@index([stage2ApproverId, createdAt(sort: Desc)])
+  @@index([stage1ActionId])
+  @@index([action, rejectionCode])
+  @@map("kyc_review_actions")
+}
+
+// ==========================================
+// 13. HYBRID PRICING SNAPSHOTS, INTEGRITY & CONDUCT DOMAIN (Batch 2D-I)
+// ==========================================
+
+model BookingPricingSnapshot {
+  id                         String      @id @default(uuid(7)) @db.Uuid
+  bookingId                  String      @unique @db.Uuid
+  pricingModel               PricingModel
+  cataloguePricingType       PricingType
+  serviceId                  String      @db.Uuid
+  serviceVersion             Int
+  serviceSlugSnapshot        String      @db.VarChar(100)
+  serviceNameEnSnapshot      String      @db.VarChar(150)
+  serviceNameHiSnapshot      String?     @db.VarChar(200)
+  baseAmountPaise            Int
+  currency                   Currency    @default(INR)
+  inspectionFeePaise         Int         @default(0)
+  inspectionFeeRefundable    Boolean     @default(true)
+  inspectionFeePolicy        String?     @db.VarChar(500)
+  cancellationPolicySummary  String      @db.Text
+  inclusionsSnapshot         Json        @default("[]")
+  exclusionsSnapshot         Json        @default("[]")
+  platformFeePaise           Int         @default(0)
+  taxRateBpsSnapshot         Int         @default(0)
+  taxAmountPaise             Int         @default(0)
+  commissionRateBpsSnapshot  Int
+  customerVisibleTerms       Json
+  createdAt                  DateTime    @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  booking       Booking               @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  service       Service               @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  cancellations BookingCancellation[]
+
+  @@index([serviceId, serviceVersion])
+  @@map("booking_pricing_snapshots")
+}
+
+model IntegrityReport {
+  id              String                  @id @default(uuid(7)) @db.Uuid
+  reportReference String                  @unique @db.VarChar(30)
+  bookingId       String                  @db.Uuid
+  reporterUserId  String                  @db.Uuid
+  reporterRole    IntegrityReporterRole
+  customerId      String                  @db.Uuid
+  providerId      String?                 @db.Uuid
+  category        IntegrityReportCategory
+  description     String                  @db.Text
+  status          IntegrityReportStatus   @default(SUBMITTED)
+  caseId          String?                 @db.Uuid
+  idempotencyKey  String?                 @unique @db.VarChar(100)
+  createdAt       DateTime                @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime                @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  booking       Booking                     @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  reporterUser  User                        @relation("IntegrityReportCreator", fields: [reporterUserId], references: [id], onDelete: Restrict)
+  customer      User                        @relation("IntegrityReportCustomer", fields: [customerId], references: [id], onDelete: Restrict)
+  provider      ProviderProfile?            @relation("ProviderIntegrityReports", fields: [providerId], references: [id], onDelete: SetNull)
+  integrityCase IntegrityCase?              @relation("CaseLinkedReports", fields: [caseId], references: [id], onDelete: SetNull)
+  primaryForCase IntegrityCase?             @relation("PrimaryCaseReport")
+  evidence      IntegrityReportEvidence[]
+  events        MarketplaceIntegrityEvent[]
+
+  @@index([bookingId, createdAt(sort: Desc)])
+  @@index([providerId, status])
+  @@index([reporterUserId, createdAt(sort: Desc)])
+  @@index([caseId])
+  @@map("integrity_reports")
+}
+
+model IntegrityReportEvidence {
+  id               String                  @id @default(uuid(7)) @db.Uuid
+  reportId         String                  @db.Uuid
+  uploadedByUserId String                  @db.Uuid
+  uploaderRole     String                  @db.VarChar(20)
+  storageKey       String                  @db.VarChar(255)
+  fileSizeBytes    Int
+  mimeType         String                  @db.VarChar(50)
+  checksumSha256   String?                 @db.VarChar(64)
+  ingestionStatus  DocumentIngestionStatus @default(UPLOAD_PENDING)
+  scanResult       String?                 @db.VarChar(100)
+  scannedAt        DateTime?               @db.Timestamptz(6)
+  deletedAt        DateTime?               @db.Timestamptz(6)
+  isLegalHold      Boolean                 @default(false)
+  caption          String?                 @db.VarChar(255)
+  createdAt        DateTime                @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  report         IntegrityReport @relation(fields: [reportId], references: [id], onDelete: Restrict)
+  uploadedByUser User            @relation("IntegrityReportEvidenceUploader", fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([reportId, ingestionStatus, deletedAt])
+  @@map("integrity_report_evidence")
+}
+
+model IntegrityCase {
+  id                    String                   @id @default(uuid(7)) @db.Uuid
+  caseNumber            String                   @unique @db.VarChar(30)
+  providerId            String                   @db.Uuid
+  bookingId             String?                  @db.Uuid
+  primaryReportId       String?                  @unique @db.Uuid
+  status                IntegrityCaseStatus      @default(OPEN)
+  assignedAdminId       String?                  @db.Uuid
+  evidenceReviewNotes   String?                  @db.Text
+  providerResponse      String?                  @db.Text
+  providerRespondedAt   DateTime?                @db.Timestamptz(6)
+  customerClarification String?                  @db.Text
+  decisionOutcome       IntegrityDecisionOutcome?
+  decisionReason        String?                  @db.Text
+  decidedByAdminId      String?                  @db.Uuid
+  decidedAt             DateTime?                @db.Timestamptz(6)
+  restrictionUntil      DateTime?                @db.Timestamptz(6)
+  appealStatus          IntegrityAppealStatus    @default(NONE)
+  appealReason          String?                  @db.Text
+  appealSubmittedAt     DateTime?                @db.Timestamptz(6)
+  appealDecisionReason  String?                  @db.Text
+  appealDecidedByAdminId String?                 @db.Uuid
+  appealDecidedAt       DateTime?                @db.Timestamptz(6)
+  closedByAdminId       String?                  @db.Uuid
+  closedAt              DateTime?                @db.Timestamptz(6)
+  createdAt             DateTime                 @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime                 @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  provider           ProviderProfile         @relation("ProviderIntegrityCases", fields: [providerId], references: [id], onDelete: Restrict)
+  booking            Booking?                @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  primaryReport      IntegrityReport?        @relation("PrimaryCaseReport", fields: [primaryReportId], references: [id], onDelete: SetNull)
+  linkedReports      IntegrityReport[]       @relation("CaseLinkedReports")
+  assignedAdmin      User?                   @relation("AdminAssignedIntegrityCases", fields: [assignedAdminId], references: [id], onDelete: SetNull)
+  decidedByAdmin     User?                   @relation("AdminDecidedIntegrityCases", fields: [decidedByAdminId], references: [id], onDelete: SetNull)
+  appealDecidedByAdmin User?                 @relation("AdminAppealDecidedIntegrityCases", fields: [appealDecidedByAdminId], references: [id], onDelete: SetNull)
+  closedByAdmin      User?                   @relation("AdminClosedIntegrityCases", fields: [closedByAdminId], references: [id], onDelete: SetNull)
+  activities         IntegrityCaseActivity[]
+
+  @@index([providerId, status])
+  @@index([assignedAdminId, status])
+  @@map("integrity_cases")
+}
+
+model IntegrityCaseActivity {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  caseId      String   @db.Uuid
+  actorUserId String   @db.Uuid
+  actorRole   String   @db.VarChar(20)
+  actionType  String   @db.VarChar(60)
+  visibility  String   @default("ADMIN_ONLY") @db.VarChar(30)
+  message     String   @db.Text
+  metadata    Json?
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  integrityCase IntegrityCase @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  actorUser     User          @relation("IntegrityCaseActivityActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([caseId, createdAt(sort: Asc)])
+  @@index([caseId, visibility])
+  @@map("integrity_case_activities")
+}
+
+model MarketplaceIntegrityEvent {
+  id             String                  @id @default(uuid(7)) @db.Uuid
+  eventType      String                  @db.VarChar(60)
+  signalCode     String                  @db.VarChar(80)
+  severity       IntegritySignalSeverity @default(LOW)
+  bookingId      String?                 @db.Uuid
+  providerId     String?                 @db.Uuid
+  customerId     String?                 @db.Uuid
+  cancellationId String?                 @db.Uuid
+  reportId       String?                 @db.Uuid
+  quotationId    String?                 @db.Uuid
+  ruleSummary    String                  @db.Text
+  explanation    Json
+  createdAt      DateTime                @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  booking      Booking?             @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  provider     ProviderProfile?     @relation("ProviderIntegrityEvents", fields: [providerId], references: [id], onDelete: SetNull)
+  cancellation BookingCancellation? @relation(fields: [cancellationId], references: [id], onDelete: SetNull)
+  report       IntegrityReport?     @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  quotation    Quotation?           @relation(fields: [quotationId], references: [id], onDelete: SetNull)
+
+  @@index([providerId, createdAt(sort: Desc)])
+  @@index([bookingId, createdAt(sort: Desc)])
+  @@index([signalCode, createdAt(sort: Desc)])
+  @@map("marketplace_integrity_events")
+}
+
+model ConductPolicyVersion {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  versionNumber      Int       @unique
+  title              String    @db.VarChar(150)
+  contentMarkdown    String    @db.Text
+  policyHash         String    @db.VarChar(64)
+  requiresReacceptance Boolean @default(true)
+  isActive           Boolean   @default(false)
+  publishedAt        DateTime  @default(now()) @db.Timestamptz(6)
+  publishedByAdminId String?   @db.Uuid
+  createdAt          DateTime  @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  publishedByAdmin User?                            @relation("ConductPolicyPublisher", fields: [publishedByAdminId], references: [id], onDelete: SetNull)
+  acknowledgements ProviderConductAcknowledgement[]
+
+  @@index([isActive, publishedAt(sort: Desc)])
+  @@map("conduct_policy_versions")
+}
+
+model ProviderConductAcknowledgement {
+  id                  String   @id @default(uuid(7)) @db.Uuid
+  policyVersionId     String   @db.Uuid
+  policyVersionNumber Int
+  policyHashSnapshot  String   @db.VarChar(64)
+  providerId          String   @db.Uuid
+  userId              String   @db.Uuid
+  acceptedAt          DateTime @default(now()) @db.Timestamptz(6)
+  ipAddress           String?  @db.VarChar(45)
+  userAgent           String?  @db.VarChar(255)
+
+  // Relations
+  policyVersion ConductPolicyVersion @relation(fields: [policyVersionId], references: [id], onDelete: Restrict)
+  provider      ProviderProfile      @relation("ProviderConductAcknowledgements", fields: [providerId], references: [id], onDelete: Restrict)
+  user          User                 @relation("UserConductAcknowledgements", fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([policyVersionId, providerId])
+  @@index([providerId, acceptedAt(sort: Desc)])
+  @@map("provider_conduct_acknowledgements")
+}
+
+model NotificationTemplate {
+  id                   String                   @id @default(uuid(7)) @db.Uuid
+  templateKey          String                   @db.VarChar(80)
+  version              Int                      @default(1)
+  language             String                   @default("en") @db.VarChar(10)
+  category             NotificationCategory
+  audienceRole         NotificationAudienceRole
+  allowedVariables     String[]                 @default([])
+  titleTemplate        String                   @db.VarChar(200)
+  bodyTemplate         String                   @db.Text
+  emailSubjectTemplate String                   @db.VarChar(200)
+  emailBodyTemplate    String                   @db.Text
+  smsTemplate          String                   @db.VarChar(320)
+  pushTitleTemplate    String                   @db.VarChar(100)
+  pushBodyTemplate     String                   @db.VarChar(240)
+  isActive             Boolean                  @default(true)
+  createdAt            DateTime                 @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime                 @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@unique([templateKey, version, language])
+  @@map("notification_templates")
+}
+
+model NotificationPreference {
+  id        String               @id @default(uuid(7)) @db.Uuid
+  userId    String               @db.Uuid
+  category  NotificationCategory
+  channel   NotificationChannel
+  enabled   Boolean              @default(true)
+  createdAt DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime             @default(now()) @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category, channel])
+  @@index([userId])
+  @@map("notification_preferences")
+}
+
+model NotificationDevice {
+  id                   String                    @id @default(uuid(7)) @db.Uuid
+  userId               String                    @db.Uuid
+  platform             DevicePlatform
+  deviceTokenHash      String                    @db.VarChar(64)
+  tokenPreview         String                    @db.VarChar(40)
+  encryptedToken       String?                   @db.Text
+  tokenIv              String?                   @db.VarChar(64)
+  tokenAuthTag         String?                   @db.VarChar(64)
+  tokenKeyVersion      String?                   @db.VarChar(50)
+  deviceInstallationId String?                   @db.VarChar(120)
+  appRoleContext       NotificationAudienceRole?
+  isActive             Boolean                   @default(true)
+  revokedAt            DateTime?                 @db.Timestamptz(6)
+  revocationReason     String?                   @db.VarChar(100)
+  lastUsedAt           DateTime                  @default(now()) @db.Timestamptz(6)
+  createdAt            DateTime                  @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime                  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isActive, lastUsedAt(sort: Desc)])
+  @@map("notification_devices")
+}
+
+model NotificationDelivery {
+  id                String                     @id @default(uuid(7)) @db.Uuid
+  notificationId    String                     @db.Uuid
+  recipientUserId   String                     @db.Uuid
+  channel           NotificationChannel
+  provider          String                     @db.VarChar(40)
+  idempotencyKey    String                     @unique @db.VarChar(200)
+  status            NotificationDeliveryStatus @default(PENDING)
+  attempts          Int                        @default(0)
+  maxAttempts       Int                        @default(5)
+  uncertainOutcome  Boolean                    @default(false)
+  nextAttemptAt     DateTime                   @default(now()) @db.Timestamptz(6)
+  maxRetryUntil     DateTime                   @db.Timestamptz(6)
+  lockedAt          DateTime?                  @db.Timestamptz(6)
+  leaseExpiresAt    DateTime?                  @db.Timestamptz(6)
+  workerToken       String?                    @db.Uuid
+  lastErrorCode     String?                    @db.VarChar(80)
+  lastErrorMessage  String?                    @db.VarChar(500)
+  lastErrorAt       DateTime?                  @db.Timestamptz(6)
+  externalMessageId String?                    @db.VarChar(150)
+  deliveredAt       DateTime?                  @db.Timestamptz(6)
+  deadLetteredAt    DateTime?                  @db.Timestamptz(6)
+  payloadSnapshot   Json
+  correlationId     String?                    @db.VarChar(100)
+  createdAt         DateTime                   @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime                   @default(now()) @updatedAt @db.Timestamptz(6)
+
+  // Relations
+  notification Notification                  @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  recipient    User                          @relation("UserNotificationDeliveries", fields: [recipientUserId], references: [id], onDelete: Cascade)
+  attemptLogs  NotificationDeliveryAttempt[]
+
+  @@index([status, nextAttemptAt], map: "notification_deliveries_claim_idx")
+  @@index([status, leaseExpiresAt], map: "notification_deliveries_lease_idx")
+  @@index([status, uncertainOutcome], map: "notification_deliveries_status_uncertain_idx")
+  @@index([recipientUserId, status, createdAt(sort: Desc)], map: "notification_deliveries_recipient_status_idx")
+  @@index([notificationId])
+  @@map("notification_deliveries")
+}
+
+model NotificationDeliveryAttempt {
+  id                String                     @id @default(uuid(7)) @db.Uuid
+  deliveryId        String                     @db.Uuid
+  attemptNumber     Int
+  workerToken       String                     @db.Uuid
+  channel           NotificationChannel
+  provider          String                     @db.VarChar(40)
+  outcome           NotificationAttemptOutcome
+  uncertainOutcome  Boolean                    @default(false)
+  errorCode         String?                    @db.VarChar(80)
+  errorMessage      String?                    @db.VarChar(500)
+  externalMessageId String?                    @db.VarChar(150)
+  durationMs        Int                        @default(0)
+  attemptedAt       DateTime                   @default(now()) @db.Timestamptz(6)
+
+  // Relations
+  delivery NotificationDelivery @relation(fields: [deliveryId], references: [id], onDelete: Restrict)
+
+  @@index([deliveryId, attemptNumber(sort: Asc)])
+  @@map("notification_delivery_attempts")
+}

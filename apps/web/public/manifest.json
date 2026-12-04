@@ -1,0 +1,21 @@
+{
+  "name": "KaamConnection - Hyperlocal Home Services & Mistri Network",
+  "short_name": "KaamConnection",
+  "description": "Book verified Plumbers, Electricians, Mistris, Daily Wage Laborers, Painters, and Carpenters at transparent standard rates in Lucknow.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#172B4D",
+  "icons": [
+    {
+      "src": "/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
